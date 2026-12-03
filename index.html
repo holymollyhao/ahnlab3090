@@ -34,6 +34,10 @@
   .card{background:var(--panel);
     border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
   .card.offline{opacity:.55}
+  .card.grp-agent_team{border-color:rgba(255,159,67,.75);box-shadow:0 0 0 1px rgba(255,159,67,.35),0 0 18px rgba(255,159,67,.12)}
+  .card.grp-agent_team h2{background:linear-gradient(90deg,rgba(255,159,67,.18),var(--panel2) 60%)}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.2px;padding:2px 9px;border-radius:999px;
+    color:#1a1205;background:var(--tagc,#ff9f43);box-shadow:0 0 10px var(--tagc,#ff9f43);white-space:nowrap}
   .card h2{margin:0;padding:13px 16px;font-size:15px;display:flex;align-items:center;gap:9px;
     border-bottom:1px solid var(--line);background:var(--panel2)}
   .card h2 .sdot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green)}
@@ -136,15 +140,29 @@ function gpuRow(g){
     ${procs?`<div class="procs">${procs}</div>`:'<div class="empty">idle — no processes</div>'}
   </div>`;
 }
+// ---- server group tags (#agent_team etc.) -------------------------------
+// Group tags shown on each server card. Edit here to (re)assign a server.
+// If the API ever sends s.tags, those are merged in too.
+const SERVER_TAGS = {
+  svr06: ['agent_team'],
+  svr08: ['agent_team'],
+  svr09: ['agent_team'],
+};
+const TAG_COLORS = { agent_team: '#ff9f43' };
+function serverTags(s){ return [...new Set([...(s.tags||[]), ...(SERVER_TAGS[s.name]||[])])]; }
+function tagBadges(s){
+  return serverTags(s).map(t=>`<span class="tag" style="--tagc:${TAG_COLORS[t]||'#a98bff'}" title="group: ${t}">#${t}</span>`).join('');
+}
+function tagClasses(s){ return serverTags(s).map(t=>' grp-'+t).join(''); }
 function card(s){
   if(!s.online){
-    return `<div class="card offline"><h2><span class="sdot off"></span>${s.name}
-      <span class="host">offline</span><span class="cnt">${s.error||'unreachable'}</span></h2>
+    return `<div class="card offline${tagClasses(s)}"><h2><span class="sdot off"></span>${s.name}
+      ${tagBadges(s)}<span class="host">offline</span><span class="cnt">${s.error||'unreachable'}</span></h2>
       <div class="err">No response from ${s.url}</div></div>`;
   }
   const gpus = s.gpus||[];
-  return `<div class="card"><h2><span class="sdot"></span>${s.name}
-    <span class="host">${s.hostname||''}</span><span class="cnt">${gpus.length} GPU${gpus.length!=1?'s':''}</span></h2>
+  return `<div class="card${tagClasses(s)}"><h2><span class="sdot"></span>${s.name}
+    ${tagBadges(s)}<span class="host">${s.hostname||''}</span><span class="cnt">${gpus.length} GPU${gpus.length!=1?'s':''}</span></h2>
     ${gpus.map(gpuRow).join('')||'<div class="err">No GPUs reported</div>'}
     ${storageBar(STORAGE[s.name])}</div>`;
 }
